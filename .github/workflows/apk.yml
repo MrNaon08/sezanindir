@@ -1,0 +1,92 @@
+name: Android APK
+
+# Android klasörü değişince ya da Actions sekmesinden "Run workflow" ile çalışır.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/apk.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      # İmza anahtarı: ANDROID_IMZA (base64 .jks) ve ANDROID_IMZA_SIFRE gizli
+      # değişkenleri varsa onlar kullanılır. Yoksa bu derleme için geçici bir
+      # anahtar üretilir (anahtar hiçbir yere yüklenmez).
+      - name: İmza anahtarı
+        env:
+          IMZA_B64: ${{ secrets.ANDROID_IMZA }}
+          IMZA_SIFRE_GIZLI: ${{ secrets.ANDROID_IMZA_SIFRE }}
+        run: |
+          DOSYA="$RUNNER_TEMP/imza.jks"
+          if [ -n "$IMZA_B64" ] && [ -n "$IMZA_SIFRE_GIZLI" ]; then
+            echo "$IMZA_B64" | base64 -d > "$DOSYA"
+            SIFRE="$IMZA_SIFRE_GIZLI"
+            echo "KALICI=evet" >> "$GITHUB_ENV"
+          else
+            SIFRE="$(openssl rand -hex 24)"
+            keytool -genkeypair -v -keystore "$DOSYA" -storetype PKCS12 -alias sezan \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$SIFRE" -keypass "$SIFRE" \
+              -dname "CN=Sezan Akademi, O=Sezan Akademi, C=TR"
+            echo "KALICI=hayir" >> "$GITHUB_ENV"
+          fi
+          echo "::add-mask::$SIFRE"
+          echo "IMZA_DOSYA=$DOSYA" >> "$GITHUB_ENV"
+          echo "IMZA_SIFRE=$SIFRE" >> "$GITHUB_ENV"
+          PARMAK=$(keytool -list -v -keystore "$DOSYA" -alias sezan -storepass "$SIFRE" | grep -m1 "SHA256:" | sed 's/.*SHA256: *//')
+          echo "PARMAK=$PARMAK" >> "$GITHUB_ENV"
+          echo "SHA256: $PARMAK"
+
+      - name: APK derle
+        working-directory: android
+        env:
+          SURUM_KODU: ${{ github.run_number }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Hazırla
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk sezan-akademi.apk
+          ls -la sezan-akademi.apk
+          cat > notlar.md <<EOF
+          Sezan Akademi Android uygulaması (sürüm 1.${{ github.run_number }}).
+
+          İndir: sezan-akademi.apk
+
+          SHA256: $PARMAK
+          Kalıcı anahtar: $KALICI
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sezan-akademi-apk
+          path: sezan-akademi.apk
+
+      - name: Yayınla (Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.${{ github.run_number }}" sezan-akademi.apk \
+            --title "Sezan Akademi 1.${{ github.run_number }}" \
+            --notes-file notlar.md --latest

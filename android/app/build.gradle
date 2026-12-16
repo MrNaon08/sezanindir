@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+// Sürüm numarası GitHub Actions'tan gelir (her derlemede artar).
+def surum = Integer.parseInt(System.getenv("SURUM_KODU") ?: "1")
+
+android {
+    namespace "com.sezanakademi.app"
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.sezanakademi.app"
+        minSdk 21
+        targetSdk 36
+        versionCode surum
+        versionName "1." + surum
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("IMZA_DOSYA") ?: "yok.jks")
+            storePassword System.getenv("IMZA_SIFRE")
+            keyAlias "sezan"
+            keyPassword System.getenv("IMZA_SIFRE")
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lint { checkReleaseBuilds false }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

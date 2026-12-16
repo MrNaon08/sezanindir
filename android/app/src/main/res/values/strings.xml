@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appName">Sezan Akademi</string>
+    <string name="hostName">sezanakademi.onrender.com</string>
+    <string name="launchUrl">https://sezanakademi.onrender.com/</string>
+    <string name="webManifestUrl">https://sezanakademi.onrender.com/manifest.webmanifest</string>
+    <string name="providerAuthority">com.sezanakademi.app.fileprovider</string>
+    <string name="assetStatements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://sezanakademi.onrender.com\"}}]</string>
+</resources>
