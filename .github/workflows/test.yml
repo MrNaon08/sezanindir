@@ -1,0 +1,50 @@
+name: Telefon testi
+
+# Son APK'yı sanal Android telefonda açar ve sonucu "annotation" olarak yazar.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/test.yml"
+      - "araclar/emulator-test.sh"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 30]
+    steps:
+      - uses: actions/checkout@v5
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Son APK
+        run: curl -sLfo sezan-akademi.apk https://github.com/${{ github.repository }}/releases/latest/download/sezan-akademi.apk && ls -la sezan-akademi.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: ./araclar/emulator-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-${{ matrix.api }}
+          path: |
+            rapor.txt
+            ekran.png
+            tum.txt
+      - name: Rapor
+        if: always()
+        run: |
+          [ -f rapor.txt ] || { echo "::error title=Test API ${{ matrix.api }}::rapor yok"; exit 0; }
+          M=$(sed 's/%/%25/g' rapor.txt | head -c 60000 | awk '{printf "%s%%0A", $0}')
+          echo "::warning title=Test API ${{ matrix.api }}::$M"
