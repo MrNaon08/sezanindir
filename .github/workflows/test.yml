@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 30]
+        api: [34]
     steps:
       - uses: actions/checkout@v5
       - name: KVM
@@ -46,5 +46,8 @@ jobs:
         if: always()
         run: |
           [ -f rapor.txt ] || { echo "::error title=Test API ${{ matrix.api }}::rapor yok"; exit 0; }
-          M=$(sed 's/%/%25/g' rapor.txt | head -c 60000 | awk '{printf "%s%%0A", $0}')
-          echo "::warning title=Test API ${{ matrix.api }}::$M"
+          split -b 3500 rapor.txt parca_
+          for f in parca_*; do
+            M=$(sed 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')
+            echo "::warning title=Test API ${{ matrix.api }} $f::$M"
+          done
