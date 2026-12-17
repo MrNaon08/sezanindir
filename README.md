@@ -7,7 +7,7 @@
 İndirme linki (her zaman en son sürüm):
 https://github.com/MrNaon08/sezanindir/releases/latest/download/sezan-akademi.apk
 
-## Kalıcı imza anahtarı (isteğe bağlı)
-`ANDROID_IMZA` (base64 .jks, alias `sezan`) ve `ANDROID_IMZA_SIFRE` gizli değişkenleri
-eklenirse her sürüm aynı anahtarla imzalanır ve güncellemeler eski uygulamanın üstüne kurulur.
-Anahtar dosyası asla depoya eklenmez.
+## Kalıcı imza anahtarı
+`ANDROID_IMZA_SIFRE` gizli değişkeni (en az 12 karakter) eklenince anahtar bu şifreden
+her seferinde aynı şekilde üretilir (`android/imza.py`), yeni sürümler eskisinin üstüne kurulur.
+Şifre ve anahtar dosyası asla depoya eklenmez. Şifre değişirse imza da değişir.

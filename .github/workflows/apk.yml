@@ -31,28 +31,30 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
-      # İmza anahtarı: ANDROID_IMZA (base64 .jks) ve ANDROID_IMZA_SIFRE gizli
-      # değişkenleri varsa onlar kullanılır. Yoksa bu derleme için geçici bir
-      # anahtar üretilir (anahtar hiçbir yere yüklenmez).
+      # İmza anahtarı: ANDROID_IMZA_SIFRE gizli değişkeni varsa anahtar bu şifreden
+      # her seferinde AYNI şekilde üretilir (android/imza.py). Böylece yeni sürümler
+      # eskisinin üstüne kurulur. Yoksa bu derleme için geçici bir anahtar üretilir.
+      # Anahtar dosyası hiçbir yere yüklenmez.
       - name: İmza anahtarı
         env:
-          IMZA_B64: ${{ secrets.ANDROID_IMZA }}
           IMZA_SIFRE_GIZLI: ${{ secrets.ANDROID_IMZA_SIFRE }}
         run: |
-          DOSYA="$RUNNER_TEMP/imza.jks"
-          if [ -n "$IMZA_B64" ] && [ -n "$IMZA_SIFRE_GIZLI" ]; then
-            echo "$IMZA_B64" | base64 -d > "$DOSYA"
+          DOSYA="$RUNNER_TEMP/imza.p12"
+          if [ -n "$IMZA_SIFRE_GIZLI" ]; then
             SIFRE="$IMZA_SIFRE_GIZLI"
+            echo "::add-mask::$SIFRE"
+            pip install --quiet "cryptography>=42"
+            IMZA_SIFRE="$SIFRE" python3 android/imza.py "$DOSYA"
             echo "KALICI=evet" >> "$GITHUB_ENV"
           else
             SIFRE="$(openssl rand -hex 24)"
-            keytool -genkeypair -v -keystore "$DOSYA" -storetype PKCS12 -alias sezan \
+            echo "::add-mask::$SIFRE"
+            keytool -genkeypair -keystore "$DOSYA" -storetype PKCS12 -alias sezan \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass "$SIFRE" -keypass "$SIFRE" \
               -dname "CN=Sezan Akademi, O=Sezan Akademi, C=TR"
             echo "KALICI=hayir" >> "$GITHUB_ENV"
           fi
-          echo "::add-mask::$SIFRE"
           echo "IMZA_DOSYA=$DOSYA" >> "$GITHUB_ENV"
           echo "IMZA_SIFRE=$SIFRE" >> "$GITHUB_ENV"
           PARMAK=$(keytool -list -v -keystore "$DOSYA" -alias sezan -storepass "$SIFRE" | grep -m1 "SHA256:" | sed 's/.*SHA256: *//')
