@@ -1,5 +1,5 @@
 #!/bin/bash
-# Sanal Android telefonda APK'yı kurup açar, sonucu raporlar.
+# Sanal Android telefonda son APK'yı kurup açar, sonucu raporlar.
 set -x
 adb wait-for-device
 adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
