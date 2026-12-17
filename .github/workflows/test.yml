@@ -3,6 +3,9 @@ name: Telefon testi
 # Son APK'yı sanal Android telefonda açar ve sonucu "annotation" olarak yazar.
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Android APK"]
+    types: [completed]
   push:
     branches: [main]
     paths:
