@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
 
-// Sürüm numarası GitHub Actions'tan gelir (her derlemede artar).
+// Sürüm numarası GitHub Actions'tan gelir (her derlemede artar). İmza: ANDROID_IMZA_SIFRE (kalıcı).
 def surum = Integer.parseInt(System.getenv("SURUM_KODU") ?: "1")
 
 android {
